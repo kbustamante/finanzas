@@ -1,5 +1,5 @@
 // Guarda la "cáscara" de la app para que abra rápido. Los datos siempre vienen de internet.
-const CACHE = 'finanzas-v1';
+const CACHE = 'finanzas-v2';
 const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
