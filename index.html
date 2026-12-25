@@ -702,7 +702,7 @@
     const egr = lista.filter(x => x.tipo === 'Egreso').reduce((s, x) => s + x.monto, 0);
     $('sub').textContent = 'Ingresos ' + dinero(ing) + ' · Gastos ' + dinero(egr);
 
-    if (!lista.length) { m.appendChild(el('div', 'vacio', 'Sin movimientos este mes. Toca + para agregar.')); return; }
+    if (!lista.length) { m.appendChild(el('div', 'vacio', 'Sin movimientos este mes. Toca ⚡ para agregar.')); return; }
 
     lista.forEach(x => {
       const d = dias(D.hoy, x.fecha);
