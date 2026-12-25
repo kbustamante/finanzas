@@ -240,6 +240,19 @@
   </div>
 </div>
 
+<!-- Monto que llegó (ingresos variables) -->
+<div class="modal" id="mRecibir" onclick="if(event.target===this)cerrar('mRecibir')">
+  <div class="hojita">
+    <h3 id="rcTitulo">¿Cuánto llegó?</h3>
+    <div class="meta" id="rcDetalle"></div>
+    <label>Monto recibido</label>
+    <input id="rcMonto" class="grande" type="number" inputmode="decimal" step="0.01" min="0">
+    <div class="nuestro" id="rcCuenta"></div>
+    <button class="btn azul" onclick="confirmarRecibir()">✓ Ya lo recibí</button>
+    <button class="btn suave" onclick="cerrar('mRecibir')">Cancelar</button>
+  </div>
+</div>
+
 <!-- Elegir cuenta al pagar -->
 <div class="modal" id="mElegir" onclick="if(event.target===this)cerrar('mElegir')">
   <div class="hojita">
@@ -464,8 +477,10 @@
   }
 
   function marcar(x, valor) {
+    montoRecibido = null;
     if (valor && !persona) { pedirPersona(); return; }
     const accion = x.tipo === 'Ingreso' ? 'recibido' : 'pagado';
+    if (valor && x.tipo === 'Ingreso') { abrirRecibir(x); return; }
     const auto = valor && D.cuentasAuto && D.cuentasAuto[x.concepto];
     if (auto && (D.cuentas || []).some(c => c.nombre === auto)) {
       const signo = x.tipo === 'Ingreso' ? 'Se sumarán ' : 'Se descontarán ';
@@ -482,8 +497,33 @@
     enviarMarca(x, valor, '');
   }
 
-  function enviarMarca(x, valor, cuenta) {
-    run('marcarPago', x.id, persona, valor, cuenta).then(d => {
+  let recibiendo = null, montoRecibido = null;
+  function abrirRecibir(x) {
+    recibiendo = x;
+    $('rcDetalle').textContent = x.concepto + ' · ' + corta(x.fecha) + ' · estimado ' + dinero(x.monto);
+    $('rcMonto').value = x.monto;
+    const auto = D.cuentasAuto && D.cuentasAuto[x.concepto];
+    const ok = auto && (D.cuentas || []).some(c => c.nombre === auto);
+    $('rcCuenta').textContent = ok ? 'Entra a: ' + auto : ((D.cuentas || []).length ? 'Después eliges la cuenta' : '');
+    $('mRecibir').classList.add('abierto');
+    setTimeout(() => { $('rcMonto').focus(); $('rcMonto').select(); }, 150);
+  }
+
+  function confirmarRecibir() {
+    const x = recibiendo; if (!x) return;
+    const m = Number($('rcMonto').value);
+    if (!(m > 0)) { aviso('Escribe el monto que llegó'); return; }
+    cerrar('mRecibir');
+    const auto = D.cuentasAuto && D.cuentasAuto[x.concepto];
+    if (auto && (D.cuentas || []).some(c => c.nombre === auto)) { enviarMarca(x, true, auto, m); return; }
+    if ((D.cuentas || []).length) { montoRecibido = m; elegirCuenta(Object.assign({}, x, { monto: m })); return; }
+    enviarMarca(x, true, '', m);
+  }
+
+  function enviarMarca(x, valor, cuenta, montoReal) {
+    if (montoReal === undefined && montoRecibido !== null && valor) montoReal = montoRecibido;
+    montoRecibido = null;
+    run('marcarPago', x.id, persona, valor, cuenta, montoReal).then(d => {
       recibir(d);
       aviso(d.mensaje || (valor ? '✓ Listo' : 'Deshecho'));
     });
